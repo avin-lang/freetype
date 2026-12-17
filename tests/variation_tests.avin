@@ -124,3 +124,21 @@ staticFaceStillWorks()
   assert(face.mmVar().isErr)
   made(face.loadChar('あ'))
   assert(face.advance().x > 0)
+
+@test("a design coordinate that is NaN, infinite or too large is Err, invalid-argument, and sets nothing")
+designCoordinatesUnfit()
+  val face = quicksand()
+  made(face.setDesignCoordinates([700.0].toArray()))
+  val zero = 0.0
+  val bad = [zero / zero, 1.0 / zero, -1.0 / zero, 1.0e300, -1.0e300, 40000.0, -40000.0]
+  for x in bad
+    val r = face.setDesignCoordinates([400.0, x].toArray())
+    assertEq(code(r), invalidArgument)
+    assertEq(call(r), "FT_Set_Var_Design_Coordinates")
+  assertEq(made(face.designCoordinates(1)).toVector, [700.0])
+
+@test("a normal and a large-but-fitting design coordinate are not rejected by the guard")
+designCoordinatesFit()
+  val face = quicksand()
+  made(face.setDesignCoordinates([30000.0].toArray()))
+  made(face.setDesignCoordinates(Array.empty[real]()))

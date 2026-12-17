@@ -275,3 +275,25 @@ loadFlagsCombine()
   assert(LoadFlags.noScale != LoadFlags.noHinting)
   assert(LoadFlags.targetMono != LoadFlags.targetNormal)
   assertEq(LoadFlags.targetNormal.bits, 0)
+
+// The reals a size or coordinate cannot be: NaN, both infinities, and values past 32 bits of fixed point.
+private unfit() -> Array[real] =
+  val zero = 0.0
+  [zero / zero, 1.0 / zero, -1.0 / zero, 1.0e300, -1.0e300, 1.0e9, -1.0e9].toArray()
+
+@test("a char size that is NaN, infinite or too large is Err, invalid-argument, and leaves the size alone")
+charSizeUnfit()
+  val face = kaisei()
+  made(face.setCharSize(12, 12))
+  for bad in unfit()
+    assertEq(code(face.setCharSize(bad, 12)), invalidArgument)
+    assertEq(code(face.setCharSize(12, bad)), invalidArgument)
+    assertEq(call(face.setCharSize(bad, bad)), "FT_Set_Char_Size")
+  assertEq(face.sizeMetrics().yPpem, 12)
+
+@test("char sizes at the edges of the fixed-point range are accepted by the guard")
+charSizeLarge()
+  val face = kaisei()
+  made(face.setCharSize(0.0, 0.0))
+  made(face.setCharSize(0.015625, 0))
+  made(face.setCharSize(-0.0, 10))

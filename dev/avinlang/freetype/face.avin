@@ -182,13 +182,14 @@ class Face
 
   // Sets the face's size to `width` by `height` points (0 for either is the other) at the resolution
   // of `horizontalDpi` by `verticalDpi`. `Err` with `invalidPixelSize` for a size a bitmap font does
-  // not have.
+  // not have, and with `invalidArgument` for a size that is NaN, infinite or too large for 26.6 fixed point.
   setCharSize(
       width: real,
       height: real,
       horizontalDpi: int = 72,
       verticalDpi: int = 72
   ) -> Result[unit, FreeTypeError] =
+    checkFixed26("FT_Set_Char_Size", [width, height].toArray())?
     setCharSizeRaw(fixed26(width), fixed26(height), horizontalDpi, verticalDpi).mapErr(failed("FT_Set_Char_Size"))
 
   @c("FT_Error FT_Set_Pixel_Sizes(FT_Face self, FT_UInt width, FT_UInt height)")
@@ -414,8 +415,9 @@ class Face
 
   // Sets the face's design coordinates, one for each axis in order, in the axes' own units (such as a
   // weight of 300 to 700); axes left out take their defaults. `Err` with `invalidArgument` for a face
-  // that is not variable.
+  // that is not variable or for a coordinate that is NaN, infinite or too large for 16.16 fixed point.
   setDesignCoordinates(coords: Array[real]) -> Result[unit, FreeTypeError] =
+    checkFixed16("FT_Set_Var_Design_Coordinates", coords)?
     setDesignRaw(coords.map(fixed16)).mapErr(failed("FT_Set_Var_Design_Coordinates"))
 
   // The face's design coordinates, the first `count` axes'. `Err` with `invalidArgument` for a face
@@ -454,6 +456,20 @@ private present(found: (long, int)) -> Option[(long, int)] = found match
 
 // `x` in 26.6 fixed point, rounded to the nearest.
 private fixed26(x: real) -> long = long(math.floor(x * 64.0 + 0.5))
+
+// Whether `x` scaled by `scale` and rounded fits the 32 bits FreeType's fixed-point values hold. A NaN
+// and an infinity do not; the test is made on the real, before any conversion to an integer.
+private fitsFixed(x: real, scale: real) -> bool =
+  val scaled = math.floor(x * scale + 0.5)
+  scaled >= -2147483648.0 && scaled <= 2147483647.0
+
+// `Err` with `invalidArgument` for the call `call` unless every one of `xs` fits 26.6 fixed point.
+private checkFixed26(call: string, xs: Array[real]) -> Result[unit, FreeTypeError] =
+  if xs.forall(x -> fitsFixed(x, 64.0)) then Ok(()) else Err(Failed(call, invalidArgument))
+
+// `Err` with `invalidArgument` for the call `call` unless every one of `xs` fits 16.16 fixed point.
+private checkFixed16(call: string, xs: Array[real]) -> Result[unit, FreeTypeError] =
+  if xs.forall(x -> fitsFixed(x, 65536.0)) then Ok(()) else Err(Failed(call, invalidArgument))
 
 // A 26.6 fixed-point value as a real.
 private pixels26(x: long) -> real = real(x) / 64.0
