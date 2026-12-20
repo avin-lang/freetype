@@ -446,7 +446,7 @@ class Face
 // The four characters of a table's tag packed as FreeType's `FT_MAKE_TAG` packs them; `None` for a
 // tag that is not four ASCII characters.
 private tableTag(tag: string) -> Option[long] =
-  if tag.byteLength != 4 || (0 ..< 4).exists(i -> int(tag.byteAt(i)) > 127) then None
+  if tag.byteLength != 4 or (0 ..< 4).exists(i -> int(tag.byteAt(i)) > 127) then None
   else Some((0 ..< 4).foldLeft(long(0), (code: long, i: int) -> code * 256 + long(int(tag.byteAt(i)))))
 
 // What `FT_Get_First_Char` and `FT_Get_Next_Char` answer, with a glyph index of 0 as the end.
@@ -461,7 +461,7 @@ private fixed26(x: real) -> long = long(math.floor(x * 64.0 + 0.5))
 // and an infinity do not; the test is made on the real, before any conversion to an integer.
 private fitsFixed(x: real, scale: real) -> bool =
   val scaled = math.floor(x * scale + 0.5)
-  scaled >= -2147483648.0 && scaled <= 2147483647.0
+  scaled >= -2147483648.0 and scaled <= 2147483647.0
 
 // `Err` with `invalidArgument` for the call `call` unless every one of `xs` fits 26.6 fixed point.
 private checkFixed26(call: string, xs: Array[real]) -> Result[unit, FreeTypeError] =

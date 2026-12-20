@@ -113,10 +113,10 @@ thousandMmVars()
 @test("faces kept in a vector and closed one by one, the rest still usable")
 facesInVector()
   val l: Library = lib()
-  val faces = (0 ..< 20).map(i -> made(l.openFace(if i % 2 == 0 then kaiseiPath else ptSansPath))).toVector
+  val faces = (0 ..< 20).map(i -> made(l.openFace(if i rem 2 == 0 then kaiseiPath else ptSansPath))).toVector
   l.close()
   for i in 0 ..< 20
-    if i % 3 == 0 then faces(i).close()
+    if i rem 3 == 0 then faces(i).close()
   assertEq(churn(), 6000)
   for i in 0 ..< 20
-    if i % 3 != 0 then assert(faces(i).glyphCount() > 0)
+    if i rem 3 != 0 then assert(faces(i).glyphCount() > 0)
